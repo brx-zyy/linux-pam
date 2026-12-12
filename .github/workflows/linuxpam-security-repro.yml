@@ -92,6 +92,7 @@ jobs:
             libpam_internal/pam_debug.c security-tests/linuxpam/poc_f2_full.c \
             -Wl,--gc-sections -o "$RUNNER_TEMP/poc_f2_full" \
             -Wno-unused-parameter
+          sudo mkdir -p /usr/share/pam/security
           getent group shadow
           sudo env ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
             UBSAN_OPTIONS=halt_on_error=1 \
@@ -101,6 +102,7 @@ jobs:
           echo "F2_CONFIRMED_MALFORMED_TIME_GRANTS_GROUP" | tee "$RUNNER_TEMP/f2-result.txt"
 
       - name: F5 - verify NULL RPC client dereference mechanism (not NIS integration)
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
