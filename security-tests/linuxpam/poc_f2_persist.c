@@ -21,7 +21,7 @@ int pam_modutil_user_in_group_nam_nam(pam_handle_t *pamh, const char *user, cons
 struct group *pam_modutil_getgrnam(pam_handle_t *pamh, const char *name) { (void)pamh; return getgrnam(name); }
 
 static int write_rule(const char *user, const char *timefield, const char *group) {
-    FILE *f = fopen("/tmp/group.conf", "w");
+    const char *path = getenv("PAM_GROUP_TEST_CONFIG");\n    if (!path || !*path) path = "/tmp/group.conf";\n    FILE *f = fopen(path, "w");
     if (!f) return -1;
     fprintf(f, "pamf2;tty1;%s;%s;%s\n", user, timefield, group);
     return fclose(f);
