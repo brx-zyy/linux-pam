@@ -87,12 +87,12 @@ jobs:
         run: |
           set -euo pipefail
           gcc -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer \
-            -ffunction-sections -fdata-sections -DSCONFIG_DIR='"/tmp"' \
+            -ffunction-sections -fdata-sections \
             -Ibuild -Ibuild/libpam/include -Ilibpam/include -Ilibpam_internal -I. \
             libpam_internal/pam_debug.c security-tests/linuxpam/poc_f2_full.c \
             -Wl,--gc-sections -o "$RUNNER_TEMP/poc_f2_full" \
             -Wno-unused-parameter
-          sudo mkdir -p /usr/share/pam/security
+          sudo mkdir -p "$RUNNER_TEMP/pam-install/etc/security"
           getent group shadow
           sudo env ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
             UBSAN_OPTIONS=halt_on_error=1 \
