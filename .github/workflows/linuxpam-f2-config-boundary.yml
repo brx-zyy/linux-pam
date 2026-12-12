@@ -1,0 +1,51 @@
+name: Linux-PAM F2 configuration boundary
+on:
+  push:
+    branches:
+      - "security-repro/linuxpam-f2-config-boundary"
+permissions:
+  contents: read
+jobs:
+  config-boundary:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify pam_group uses the administrator-owned fixed configuration path
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -F '#define PAM_GROUP_CONF SCONFIG_DIR "/group.conf"' modules/pam_group/pam_group.c
+          grep -F 'int argc UNUSED, const char **argv UNUSED' modules/pam_group/pam_group.c
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpam-modules acl
+          test -e /etc/security
+          echo "CONFIG_DIR:"
+          stat -c '%A %a %U:%G %n' /etc/security
+          test "$(stat -c '%U' /etc/security)" = root
+          mode="$(stat -c '%a' /etc/security)"
+          (( (8#$mode & 0022) == 0 ))
+          if [ -e /etc/security/group.conf ]; then
+            echo "CONFIG_FILE:"
+            stat -c '%A %a %U:%G %n' /etc/security/group.conf
+            test "$(stat -c '%U' /etc/security/group.conf)" = root
+            test ! -w /etc/security/group.conf
+            if getfacl -cp /etc/security/group.conf | grep -Eq '^(user:[^:]+|group:[^:]+):.*w'; then
+              echo "Unexpected named ACL write grant on group.conf" >&2
+              exit 1
+            fi
+          else
+            echo "No group.conf installed by default; testing protected parent directory."
+          fi
+          if runuser -u nobody -- sh -c 'touch /etc/security/.pam-group-write-probe' 2>/dev/null; then
+            echo "FAIL: nobody created a file in /etc/security" >&2
+            sudo rm -f /etc/security/.pam-group-write-probe
+            exit 1
+          fi
+          if [ -e /etc/security/group.conf ] && runuser -u nobody -- sh -c 'printf x >> /etc/security/group.conf' 2>/dev/null; then
+            echo "FAIL: nobody modified group.conf" >&2
+            exit 1
+          fi
+          echo "PASS: unprivileged nobody cannot create/replace group.conf under the distro default permissions."
+          echo "LIMIT: this validates the standard Ubuntu filesystem permission boundary, not every locally customized PAM deployment."
