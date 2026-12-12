@@ -65,7 +65,7 @@ jobs:
           gcc -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer \
             -Ibuild -Ibuild/libpam/include -Ibuild/libpam_misc -Ilibpam/include -Ilibpam_misc/include -Ilibpamc/include \
             -Ilibpam_internal -I. \
-            libpam_misc/misc_conv.c security-tests/linuxpam/poc_f1.c \
+            libpam_misc/misc_conv.c libpam_internal/pam_debug.c security-tests/linuxpam/poc_f1.c \
             "$libpam_file" -Wl,-rpath,"$libpam_dir" \
             -o "$RUNNER_TEMP/poc_f1" -Wno-unused-parameter
           ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
