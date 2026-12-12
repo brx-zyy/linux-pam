@@ -30,7 +30,7 @@ jobs:
             echo "CONFIG_FILE:"
             stat -c '%A %a %U:%G %n' /etc/security/group.conf
             test "$(stat -c '%U' /etc/security/group.conf)" = root
-            test ! -w /etc/security/group.conf
+            runuser -u nobody -- test ! -w /etc/security/group.conf
             if getfacl -cp /etc/security/group.conf | grep -Eq '^(user:[^:]+|group:[^:]+):.*w'; then
               echo "Unexpected named ACL write grant on group.conf" >&2
               exit 1
