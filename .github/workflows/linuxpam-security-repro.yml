@@ -108,12 +108,14 @@ jobs:
           sudo groupadd --gid 42420 pamf2group
           sudo groupadd --gid 42421 pamf2usergroup
           sudo useradd --uid 42420 --gid 42421 --no-create-home --shell /usr/sbin/nologin pamf2user
+          libpam_file="$(find build/libpam -maxdepth 1 -type f -name 'libpam.so*' ! -name '*.symbols' -print -quit)"
+          libpam_dir="$(dirname "$libpam_file")"
           gcc -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer \
-            -ffunction-sections -fdata-sections -DSCONFIG_DIR='"/tmp"' \
+            -ffunction-sections -fdata-sections \
             -Ibuild -Ibuild/libpam/include -Ilibpam/include -Ilibpam_internal -I. \
             libpam_internal/pam_debug.c security-tests/linuxpam/poc_f2_persist.c \
-            -Wl,--gc-sections -o "$RUNNER_TEMP/poc_f2_persist" \
-            -Wno-unused-parameter
+            "$libpam_file" -Wl,-rpath,"$libpam_dir" -Wl,--gc-sections \
+            -o "$RUNNER_TEMP/poc_f2_persist" -Wno-unused-parameter
           gcc -O2 security-tests/linuxpam/poc_f2_setgid_helper.c -o "/tmp/poc_f2_setgid_helper"
           sudo install -d -o root -g pamf2group -m 2773 "/tmp/f2-suid"
           sudo env ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
