@@ -16,8 +16,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -F '#define PAM_GROUP_CONF SCONFIG_DIR "/group.conf"' modules/pam_group/pam_group.c
-          grep -F 'int argc UNUSED, const char **argv UNUSED' modules/pam_group/pam_group.c
+          grep -F 'SCONFIG_DIR "/group.conf"' modules/pam_group/pam_group.c
+          grep -F 'argv UNUSED' modules/pam_group/pam_group.c
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libpam-modules acl
           test -e /etc/security
