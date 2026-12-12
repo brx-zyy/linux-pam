@@ -30,7 +30,7 @@ jobs:
             echo "CONFIG_FILE:"
             stat -c '%A %a %U:%G %n' /etc/security/group.conf
             test "$(stat -c '%U' /etc/security/group.conf)" = root
-            runuser -u nobody -- test ! -w /etc/security/group.conf
+            sudo -u nobody -- test ! -w /etc/security/group.conf
             if getfacl -cp /etc/security/group.conf | grep -Eq '^(user:[^:]+|group:[^:]+):.*w'; then
               echo "Unexpected named ACL write grant on group.conf" >&2
               exit 1
@@ -38,12 +38,12 @@ jobs:
           else
             echo "No group.conf installed by default; testing protected parent directory."
           fi
-          if runuser -u nobody -- sh -c 'touch /etc/security/.pam-group-write-probe' 2>/dev/null; then
+          if sudo -u nobody -- sh -c 'touch /etc/security/.pam-group-write-probe' 2>/dev/null; then
             echo "FAIL: nobody created a file in /etc/security" >&2
             sudo rm -f /etc/security/.pam-group-write-probe
             exit 1
           fi
-          if [ -e /etc/security/group.conf ] && runuser -u nobody -- sh -c 'printf x >> /etc/security/group.conf' 2>/dev/null; then
+          if [ -e /etc/security/group.conf ] && sudo -u nobody -- sh -c 'printf x >> /etc/security/group.conf' 2>/dev/null; then
             echo "FAIL: nobody modified group.conf" >&2
             exit 1
           fi
