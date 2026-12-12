@@ -106,7 +106,8 @@ jobs:
         run: |
           set -euo pipefail
           sudo groupadd --gid 42420 pamf2group
-          sudo useradd --uid 42420 --gid 42420 --no-create-home --shell /usr/sbin/nologin pamf2user
+          sudo groupadd --gid 42421 pamf2usergroup
+          sudo useradd --uid 42420 --gid 42421 --no-create-home --shell /usr/sbin/nologin pamf2user
           gcc -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer \
             -ffunction-sections -fdata-sections -DSCONFIG_DIR='"/tmp"' \
             -Ibuild -Ibuild/libpam/include -Ilibpam/include -Ilibpam_internal -I. \
