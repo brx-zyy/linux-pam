@@ -66,7 +66,7 @@ jobs:
             -Ibuild -Ibuild/libpam/include -Ibuild/libpam_misc -Ilibpam/include -Ilibpam_misc/include -Ilibpamc/include \
             -Ilibpam_internal -I. \
             libpam_misc/misc_conv.c security-tests/linuxpam/poc_f1.c \
-            -L"$libpam_dir" -Wl,-rpath,"$libpam_dir" -lpam \
+            "$libpam_file" -Wl,-rpath,"$libpam_dir" \
             -o "$RUNNER_TEMP/poc_f1" -Wno-unused-parameter
           ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
             "$RUNNER_TEMP/poc_f1" good > "$RUNNER_TEMP/f1-good.log" 2>&1
