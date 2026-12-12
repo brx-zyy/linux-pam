@@ -116,7 +116,7 @@ jobs:
           gcc -O2 security-tests/linuxpam/poc_f2_setgid_helper.c -o "$RUNNER_TEMP/poc_f2_setgid_helper"
           sudo install -d -o root -g pamf2group -m 2770 "$RUNNER_TEMP/f2-suid"
           sudo env ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
-            PAM_GROUP_TEST_CONFIG="$RUNNER_TEMP/pam-install/etc/security/group.conf" PAMF2_EXPECT_PERSIST=yes \
+            PAM_GROUP_TEST_CONFIG="/usr/share/pam/security/group.conf" PAMF2_EXPECT_PERSIST=yes \
             "$RUNNER_TEMP/poc_f2_persist" pamf2user pamf2group \
             "$RUNNER_TEMP/poc_f2_setgid_helper" "$RUNNER_TEMP/f2-suid" \
             | tee "$RUNNER_TEMP/f2-persist.log"
@@ -127,7 +127,7 @@ jobs:
           sudo chown root:pamf2group "$RUNNER_TEMP/f2-nosuid"
           sudo chmod 2770 "$RUNNER_TEMP/f2-nosuid"
           sudo env ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
-            PAM_GROUP_TEST_CONFIG="$RUNNER_TEMP/pam-install/etc/security/group.conf" PAMF2_EXPECT_PERSIST=no \
+            PAM_GROUP_TEST_CONFIG="/usr/share/pam/security/group.conf" PAMF2_EXPECT_PERSIST=no \
             "$RUNNER_TEMP/poc_f2_persist" pamf2user pamf2group \
             "$RUNNER_TEMP/poc_f2_setgid_helper" "$RUNNER_TEMP/f2-nosuid" \
             | tee "$RUNNER_TEMP/f2-nosuid.log"
