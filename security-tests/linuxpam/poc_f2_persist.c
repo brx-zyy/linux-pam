@@ -11,6 +11,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <security/pam_appl.h>
 #include "modules/pam_group/pam_group.c"
 
 void pam_syslog(const pam_handle_t *pamh, int priority, const char *fmt, ...) {
@@ -29,6 +30,24 @@ static int write_rule(const char *user, const char *timefield, const char *group
     fprintf(f, "pamf2;tty1;%s;%s;%s\n", user, timefield, group);
     return fclose(f);
 }
+
+static int test_conversation(int num_msg, const struct pam_message **msg,
+                             struct pam_response **resp, void *data) {
+    (void)num_msg; (void)msg; (void)resp; (void)data;
+    return PAM_CONV_ERR;
+}
+static int run_setcred(const char *user) {
+    struct pam_conv conv = { .conv = test_conversation, .appdata_ptr = NULL };
+    pam_handle_t *pamh = NULL;
+    int rc = pam_start("pamf2", user, &conv, &pamh);
+    if (rc != PAM_SUCCESS) return rc;
+    rc = pam_set_item(pamh, PAM_TTY, "tty1");
+    if (rc == PAM_SUCCESS)
+        rc = pam_sm_setcred(pamh, PAM_ESTABLISH_CRED, 0, NULL);
+    pam_end(pamh, rc);
+    return rc;
+}
+
 static int has_gid(gid_t gid) {
     int n = getgroups(0, NULL);
     gid_t *g = calloc((size_t)(n > 0 ? n : 1), sizeof(gid_t));
@@ -70,7 +89,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "skip: valid control window overlaps current time\n"); return 77;
     }
     if (write_rule(user, "Al0000-0001", group) != 0) { perror("write valid rule"); return 4; }
-    int valid_rc = check_account((pam_handle_t *)0x1, "pamf2", "tty1", user);
+    int valid_rc = run_setcred(user);
     int valid_gid = has_gid(gr->gr_gid);
     printf("valid-outside-window: rc=%d restricted_gid_present=%d\n", valid_rc, valid_gid);
     if (valid_rc != PAM_SUCCESS || valid_gid) return 5;
