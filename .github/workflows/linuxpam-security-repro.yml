@@ -101,6 +101,38 @@ jobs:
           grep -q "malformed-time:.*shadow_present=1" "$RUNNER_TEMP/f2.log"
           echo "F2_CONFIRMED_MALFORMED_TIME_GRANTS_GROUP" | tee "$RUNNER_TEMP/f2-result.txt"
 
+      - name: F2 - test setgid persistence chain and nosuid control
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo groupadd --gid 42420 pamf2group
+          sudo useradd --uid 42420 --gid 42420 --no-create-home --shell /usr/sbin/nologin pamf2user
+          gcc -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer \
+            -ffunction-sections -fdata-sections -DSCONFIG_DIR='"/tmp"' \
+            -Ibuild -Ibuild/libpam/include -Ilibpam/include -Ilibpam_internal -I. \
+            libpam_internal/pam_debug.c security-tests/linuxpam/poc_f2_persist.c \
+            -Wl,--gc-sections -o "$RUNNER_TEMP/poc_f2_persist" \
+            -Wno-unused-parameter
+          gcc -O2 security-tests/linuxpam/poc_f2_setgid_helper.c -o "$RUNNER_TEMP/poc_f2_setgid_helper"
+          sudo install -d -o root -g pamf2group -m 2770 "$RUNNER_TEMP/f2-suid"
+          sudo env ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
+            PAMF2_EXPECT_PERSIST=yes \
+            "$RUNNER_TEMP/poc_f2_persist" pamf2user pamf2group \
+            "$RUNNER_TEMP/poc_f2_setgid_helper" "$RUNNER_TEMP/f2-suid" \
+            | tee "$RUNNER_TEMP/f2-persist.log"
+          grep -q "F2_PERSISTENT_GROUP_ACCESS_CONFIRMED" "$RUNNER_TEMP/f2-persist.log"
+          sudo install -d -o root -g root -m 0755 "$RUNNER_TEMP/f2-nosuid"
+          sudo mount -t tmpfs -o rw,nosuid tmpfs "$RUNNER_TEMP/f2-nosuid"
+          trap 'sudo umount "$RUNNER_TEMP/f2-nosuid" || true' EXIT
+          sudo chown root:pamf2group "$RUNNER_TEMP/f2-nosuid"
+          sudo chmod 2770 "$RUNNER_TEMP/f2-nosuid"
+          sudo env ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
+            PAMF2_EXPECT_PERSIST=no \
+            "$RUNNER_TEMP/poc_f2_persist" pamf2user pamf2group \
+            "$RUNNER_TEMP/poc_f2_setgid_helper" "$RUNNER_TEMP/f2-nosuid" \
+            | tee "$RUNNER_TEMP/f2-nosuid.log"
+          grep -q "NOSUID_CONTROL_CONFIRMED_SETGID_IGNORED" "$RUNNER_TEMP/f2-nosuid.log"
+
       - name: F5 - verify NULL RPC client dereference mechanism (not NIS integration)
         if: always()
         shell: bash
