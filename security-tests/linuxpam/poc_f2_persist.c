@@ -14,16 +14,20 @@
 
 void pam_syslog(const pam_handle_t *pamh, int priority, const char *fmt, ...) {
     (void)pamh; (void)priority;
-    va_list ap; va_start(ap, fmt); vfprintf(stderr, fmt, ap); fputc('\n', stderr); va_end(ap);
+    va_list ap; va_start(ap, fmt); vfprintf(stderr, fmt, ap); fputc('
+', stderr); va_end(ap);
 }
 int pam_modutil_read(int fd, char *buffer, int count) { return (int)read(fd, buffer, (size_t)count); }
 int pam_modutil_user_in_group_nam_nam(pam_handle_t *pamh, const char *user, const char *group) { (void)pamh; (void)user; (void)group; return 0; }
 struct group *pam_modutil_getgrnam(pam_handle_t *pamh, const char *name) { (void)pamh; return getgrnam(name); }
 
 static int write_rule(const char *user, const char *timefield, const char *group) {
-    const char *path = getenv("PAM_GROUP_TEST_CONFIG");\n    if (!path || !*path) path = "/tmp/group.conf";\n    FILE *f = fopen(path, "w");
+    const char *path = getenv("PAM_GROUP_TEST_CONFIG");
+    if (!path || !*path) path = "/tmp/group.conf";
+    FILE *f = fopen(path, "w");
     if (!f) return -1;
-    fprintf(f, "pamf2;tty1;%s;%s;%s\n", user, timefield, group);
+    fprintf(f, "pamf2;tty1;%s;%s;%s
+", user, timefield, group);
     return fclose(f);
 }
 static int has_gid(gid_t gid) {
@@ -55,27 +59,32 @@ static int copy_file(const char *src, const char *dst) {
 }
 int main(int argc, char **argv) {
     if (argc != 5 || geteuid() != 0) {
-        fprintf(stderr, "usage: %s USER GROUP HELPER DIRECTORY (must run as root)\n", argv[0]);
+        fprintf(stderr, "usage: %s USER GROUP HELPER DIRECTORY (must run as root)
+", argv[0]);
         return 2;
     }
     const char *user = argv[1], *group = argv[2], *helper = argv[3], *dir = argv[4];
     struct passwd *pw = getpwnam(user);
     struct group *gr = getgrnam(group);
-    if (!pw || !gr) { fprintf(stderr, "missing test account/group\n"); return 3; }
+    if (!pw || !gr) { fprintf(stderr, "missing test account/group
+"); return 3; }
     time_t now = time(NULL); struct tm *tm = localtime(&now);
     if (!tm || (tm->tm_hour == 0 && tm->tm_min <= 1)) {
-        fprintf(stderr, "skip: valid control window overlaps current time\n"); return 77;
+        fprintf(stderr, "skip: valid control window overlaps current time
+"); return 77;
     }
     if (write_rule(user, "Al0000-0001", group) != 0) { perror("write valid rule"); return 4; }
     int valid_rc = check_account((pam_handle_t *)0x1, "pamf2", "tty1", user);
     int valid_gid = has_gid(gr->gr_gid);
-    printf("valid-outside-window: rc=%d restricted_gid_present=%d\n", valid_rc, valid_gid);
+    printf("valid-outside-window: rc=%d restricted_gid_present=%d
+", valid_rc, valid_gid);
     if (valid_rc != PAM_SUCCESS || valid_gid) return 5;
 
     if (write_rule(user, "Al00zz-0001", group) != 0) { perror("write malformed rule"); return 6; }
     int malformed_rc = check_account((pam_handle_t *)0x1, "pamf2", "tty1", user);
     int malformed_gid = has_gid(gr->gr_gid);
-    printf("malformed-time: rc=%d restricted_gid_present=%d gid=%d\n",
+    printf("malformed-time: rc=%d restricted_gid_present=%d gid=%d
+",
            malformed_rc, malformed_gid, (int)gr->gr_gid);
     if (malformed_rc != PAM_SUCCESS || !malformed_gid) return 7;
 
@@ -94,12 +103,14 @@ int main(int argc, char **argv) {
     }
     int status;
     if (waitpid(child, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        fprintf(stderr, "could not create group-owned setgid helper (status=%d)\n", status);
+        fprintf(stderr, "could not create group-owned setgid helper (status=%d)
+", status);
         return 10;
     }
     struct stat st;
     if (stat(path, &st) != 0) { perror("stat helper"); return 11; }
-    printf("created-helper: uid=%d gid=%d mode=%04o\n", st.st_uid, st.st_gid, st.st_mode & 07777);
+    printf("created-helper: uid=%d gid=%d mode=%04o
+", st.st_uid, st.st_gid, st.st_mode & 07777);
     if (st.st_gid != gr->gr_gid || !(st.st_mode & S_ISGID)) return 12;
 
     child = fork();
@@ -115,7 +126,8 @@ int main(int argc, char **argv) {
     }
     if (waitpid(child, &status, 0) < 0 || !WIFEXITED(status)) return 14;
     int helper_rc = WEXITSTATUS(status);
-    printf("fresh-session-exec: helper_exit=%d (0 means restricted effective GID recovered)\n", helper_rc);
+    printf("fresh-session-exec: helper_exit=%d (0 means restricted effective GID recovered)
+", helper_rc);
     const char *expect = getenv("PAMF2_EXPECT_PERSIST");
     if (expect && !strcmp(expect, "no")) {
         if (helper_rc != 42) return 15;
