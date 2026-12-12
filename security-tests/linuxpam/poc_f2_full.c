@@ -1,4 +1,3 @@
-#include "config.h"
 #include <stdio.h>
 #include <stdarg.h>
 #include <grp.h>
@@ -14,10 +13,8 @@ struct group *pam_modutil_getgrnam(pam_handle_t *pamh, const char *name) {
     (void)pamh; return getgrnam(name);
 }
 static int run_case(const char *label, const char *timefield) {
-    char conf_path[1024];
-    if (snprintf(conf_path, sizeof(conf_path), "%s/group.conf", SCONFIG_DIR) >= (int)sizeof(conf_path)) return 89;
-    FILE *f = fopen(conf_path, "w");
-    if (!f) { perror("fopen"); fprintf(stderr, "config path: %s\\n", conf_path); return 90; }
+    FILE *f = fopen("/usr/share/pam/security/group.conf", "w");
+    if (!f) { perror("fopen"); return 90; }
     fprintf(f, "tstpamgrp;tty1;root;%s;shadow\n", timefield);
     fclose(f);
     int before_n = getgroups(0, NULL);
