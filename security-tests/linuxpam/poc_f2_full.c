@@ -13,7 +13,7 @@ struct group *pam_modutil_getgrnam(pam_handle_t *pamh, const char *name) {
     (void)pamh; return getgrnam(name);
 }
 static int run_case(const char *label, const char *timefield) {
-    FILE *f = fopen("/tmp/group.conf", "w");
+    FILE *f = fopen("/usr/share/pam/security/group.conf", "w");
     if (!f) { perror("fopen"); return 90; }
     fprintf(f, "tstpamgrp;tty1;root;%s;shadow\n", timefield);
     fclose(f);
