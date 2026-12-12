@@ -63,7 +63,7 @@ jobs:
           test -n "$libpam_file"
           libpam_dir="$(dirname "$libpam_file")"
           gcc -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer \
-            -Ibuild -Ibuild/libpam_misc -Ilibpam/include -Ilibpam_misc/include -Ilibpamc/include \
+            -Ibuild -Ibuild/libpam/include -Ibuild/libpam_misc -Ilibpam/include -Ilibpam_misc/include -Ilibpamc/include \
             -Ilibpam_internal -I. \
             libpam_misc/misc_conv.c security-tests/linuxpam/poc_f1.c \
             -L"$libpam_dir" -Wl,-rpath,"$libpam_dir" -lpam \
