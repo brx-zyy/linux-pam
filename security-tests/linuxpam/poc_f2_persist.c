@@ -103,7 +103,7 @@ int main(int argc, char **argv) {
 
     char path[4096];
     if (snprintf(path, sizeof(path), "%s/pamf2-sgid-helper", dir) >= (int)sizeof(path)) return 8;
-    pid_t child = fork();
+    char resource[4096];\n    if (snprintf(resource, sizeof(resource), "%s/restricted.txt", dir) >= (int)sizeof(resource)) return 8;\n    pid_t child = fork();
     if (child < 0) return 9;
     if (child == 0) {
         if (setresgid(pw->pw_gid, pw->pw_gid, pw->pw_gid) ||
@@ -132,7 +132,7 @@ int main(int argc, char **argv) {
             setresuid(pw->pw_uid, pw->pw_uid, pw->pw_uid)) _exit(30);
         char expected[32];
         snprintf(expected, sizeof(expected), "%d", (int)gr->gr_gid);
-        execl(path, path, expected, (char *)NULL);
+        execl(path, path, expected, resource, (char *)NULL);
         _exit(31);
     }
     if (waitpid(child, &status, 0) < 0 || !WIFEXITED(status)) return 14;
