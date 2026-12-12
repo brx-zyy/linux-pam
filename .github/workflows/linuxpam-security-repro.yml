@@ -59,7 +59,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          libpam_file="$(find build -type f -name 'libpam.so*' -print -quit)"
+          libpam_file="$(find build/libpam -maxdepth 1 -type f -name 'libpam.so*' ! -name '*.symbols' -print -quit)"
           test -n "$libpam_file"
           libpam_dir="$(dirname "$libpam_file")"
           gcc -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer \
