@@ -113,23 +113,23 @@ jobs:
             libpam_internal/pam_debug.c security-tests/linuxpam/poc_f2_persist.c \
             -Wl,--gc-sections -o "$RUNNER_TEMP/poc_f2_persist" \
             -Wno-unused-parameter
-          gcc -O2 security-tests/linuxpam/poc_f2_setgid_helper.c -o "$RUNNER_TEMP/poc_f2_setgid_helper"
-          sudo install -d -o root -g pamf2group -m 2770 "$RUNNER_TEMP/f2-suid"
+          gcc -O2 security-tests/linuxpam/poc_f2_setgid_helper.c -o "/tmp/poc_f2_setgid_helper"
+          sudo install -d -o root -g pamf2group -m 2770 "/tmp/f2-suid"
           sudo env ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
             PAM_GROUP_TEST_CONFIG="/usr/share/pam/security/group.conf" PAMF2_EXPECT_PERSIST=yes \
             "$RUNNER_TEMP/poc_f2_persist" pamf2user pamf2group \
-            "$RUNNER_TEMP/poc_f2_setgid_helper" "$RUNNER_TEMP/f2-suid" \
+            "/tmp/poc_f2_setgid_helper" "/tmp/f2-suid" \
             | tee "$RUNNER_TEMP/f2-persist.log"
           grep -q "F2_PERSISTENT_GROUP_ACCESS_CONFIRMED" "$RUNNER_TEMP/f2-persist.log"
-          sudo install -d -o root -g root -m 0755 "$RUNNER_TEMP/f2-nosuid"
-          sudo mount -t tmpfs -o rw,nosuid tmpfs "$RUNNER_TEMP/f2-nosuid"
-          trap 'sudo umount "$RUNNER_TEMP/f2-nosuid" || true' EXIT
-          sudo chown root:pamf2group "$RUNNER_TEMP/f2-nosuid"
-          sudo chmod 2770 "$RUNNER_TEMP/f2-nosuid"
+          sudo install -d -o root -g root -m 0755 "/tmp/f2-nosuid"
+          sudo mount -t tmpfs -o rw,nosuid tmpfs "/tmp/f2-nosuid"
+          trap 'sudo umount "/tmp/f2-nosuid" || true' EXIT
+          sudo chown root:pamf2group "/tmp/f2-nosuid"
+          sudo chmod 2770 "/tmp/f2-nosuid"
           sudo env ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 \
             PAM_GROUP_TEST_CONFIG="/usr/share/pam/security/group.conf" PAMF2_EXPECT_PERSIST=no \
             "$RUNNER_TEMP/poc_f2_persist" pamf2user pamf2group \
-            "$RUNNER_TEMP/poc_f2_setgid_helper" "$RUNNER_TEMP/f2-nosuid" \
+            "/tmp/poc_f2_setgid_helper" "/tmp/f2-nosuid" \
             | tee "$RUNNER_TEMP/f2-nosuid.log"
           grep -q "NOSUID_CONTROL_CONFIRMED_SETGID_IGNORED" "$RUNNER_TEMP/f2-nosuid.log"
 
